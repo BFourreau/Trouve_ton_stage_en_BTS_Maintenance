@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte des opportunités de stage – BTS Maintenance</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet Marker Cluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        /* En-tête avec logos et titre */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        /* Style pour les logos */
+        .logo {
+            height: 80px; /* Ajustez la hauteur selon vos besoins */
+            width: auto;
+        }
+
+        /* Titre centré et aligné avec les logos */
+        .title-container {
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .title {
+            color: #2c3e50;
+            margin: 0;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        #map {
+            height: 700px;
+            width: 100%;
+            border: 2px solid #2c3e50;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-container select {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+            background-color: white;
+        }
+
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .legend h2 {
+            margin-top: 0;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+
+        .entreprise-info {
+            max-width: 250px;
+            text-align: center;
+        }
+
+        .entreprise-info h3 {
+            margin: 0 0 8px 0;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+
+        .entreprise-info p {
+            margin: 4px 0;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .entreprise-info a {
+            color: #3498db;
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .entreprise-info a:hover {
+            text-decoration: underline;
+        }
+
+        .logo-placeholder {
+            width: 80px;
+            height: 40px;
+            background-color: #ecf0f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 8px auto;
+            border: 1px dashed #bdc3c7;
+            font-size: 10px;
+            color: #7f8c8d;
+            border-radius: 4px;
+        }
+
+        .leaflet-popup-content {
+            padding: 12px;
+        }
+
+        .leaflet-container {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- En-tête avec logos et titre -->
+    <div class="header">
+        <!-- Logo BTS Maintenance (à gauche) -->
+        <img src="https://github.com/BFourreau/Trouve_ton_stage_en_BTS_Maintenace/blob/main/Logo%20BTS%20MS.png?raw=true" alt="Logo BTS Maintenance" class="logo">
+
+        <!-- Titre centré -->
+        <div class="title-container">
+            <h1 class="title">Carte des opportunités de stage – BTS Maintenance</h1>
+            <p class="subtitle">Nouvelle-Aquitaine</p>
+        </div>
+
+        <!-- Logo Lycée Gustave Eiffel (à droite) -->
+        <img src="https://github.com/BFourreau/Trouve_ton_stage_en_BTS_Maintenace/blob/main/logo%20eiffel.PNG?raw=true" alt="Logo Lycée Gustave Eiffel" class="logo">
+    </div>
+
+    <!-- Conteneur pour les contrôles -->
+    <div class="controls">
+        <div class="filter-container">
+            <label for="secteur-filter"><strong>Filtrer par secteur :</strong></label>
+            <select id="secteur-filter">
+                <option value="all">Tous les secteurs</option>
+                <option value="Industrie">Industrie</option>
+                <option value="Agro Alimentaire">Agro-Alimentaire</option>
+                <option value="Embouteillage">Embouteillage & Viticulture</option>
+                <option value="Blanchisserie industrielle">Blanchisserie industrielle</option>
+                <option value="Formation aéronautique">Formation aéronautique</option>
+                <option value="Transports">Transports</option>
+                <option value="Construction">Construction</option>
+                <option value="Énergie">Énergie</option>
+                <option value="Recyclage">Recyclage</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Conteneur pour la carte -->
+    <div id="map"></div>
+
+    <div class="legend">
+        <h2>📍 Légende</h2>
+        <p><strong>Marqueurs</strong> : Entreprises proposant des stages (cliquez pour plus d'infos).</p>
+        <p><strong>🔍 Zoom</strong> : Utilisez la molette de la souris ou les boutons +/-.</p>
+        <p><strong>🎯 Filtre</strong> : Sélectionnez un secteur pour afficher uniquement les entreprises concernées.</p>
+    </div>
+
+    <!-- Bibliothèques Leaflet et jQuery -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        // Initialisation de la carte (centrée sur la Nouvelle-Aquitaine)
+        const map = L.map('map').setView([45.0, -0.5], 8);
+
+        // Ajout du fond de carte OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 18
+        }).addTo(map);
+
+        // Liste des entreprises avec leurs coordonnées (extraites de votre CSV)
+        const entreprises = [
+            { nom: "ACTEMIUM Bordeaux Energies et services", adresse: "7 Rue des Frères Lumière, 33560 Carbon-Blanc", lat: 44.9158, long: -0.4916, secteur: "Industrie, automatisation", site: "https://www.actemium.fr/entreprise/actemium-bordeaux-energies-et-services/", logo: "" },
+            { nom: "ACTEMIUM Bordeaux process", adresse: "31 Av. Neil Armstrong, 33700 Mérignac", lat: 44.8394, long: -0.6909, secteur: "Industrie, automatisation", site: "http://www.actemium.fr/entreprise/actemium-bordeaux-process/", logo: "" },
+            { nom: "ADAM", adresse: "ZA de Géméillan, Route de Lacanau, 33480 Sainte-Hélène", lat: 44.9608, long: -0.8676, secteur: "Industrie, bois, Packaging", site: "http://www.adampack.com/", logo: "" } 
+            { nom: "AERONEFS SERVICES", adresse: "4195 av Bordeaux, 33127 SAINT JEAN D'ILLAC", lat: 44.8144, long: -0.7295, secteur: "Construction aéronautique et spatiale, drones, systèmes aériens autonomes, maintenance, défense, naval", site: "https://www.aeronefs-services.com/", logo: "" },
+            { nom: "AIA", adresse: "BP21 Service Industriel de l'aéronautique, 33000 BORDEAUX", lat: 44.8275, long: -0.5382, secteur: "Industrie, Aéronautique", site: "https://aero-baas.fr/siae-aia", logo: "" },
+            { nom: "Airbus Atlantics", adresse: "27 Rue Marcel Issartier, 33700 Mérignac", lat: 44.8397, long: -0.7141, secteur: "Industrie aéronautique", site: "https://www.airbus.com/fr/airbus-atlantic", logo: "" },
+            { nom: "ALKERN", adresse: "1 bis route de Saucats, 33610 CESTAS", lat: 44.7156, long: -0.7287, secteur: "Industrie, produits béton préfabriqués", site: "https://www.alkern.fr", logo: "" },
+            { nom: "ALLIX SARL", adresse: "3474 av Pierroton, 33127 SAINT JEAN D'ILLAC", lat: 44.780878288264, long:  -0.7741728083205808, secteur: "Culture de céréales, légumineuses, graines oléagineuses, production et commercialisation de pommes de terre fraîches", site: "https://allixpdt.fr/", logo: "" },
+            { nom: "AMCOR", adresse: "16 Rue Henri Barbusse, 33660 SAINT SEURIN SUR L'ISLE", lat: 45.0153, long: -0.0015, secteur: "Industrie, flexibles, capsules", site: "https://www.amcor.com", logo: "" },
+            { nom: "AMORIM France", adresse: "230 Av. Jean Mermoz, 33320 Eysines", lat: 44.8631, long: -0.6645, secteur: "Fabricant de bouchons", site: "https://www.amorimcork.com/fr/", logo: "" },
+            { nom: "AMPLITUDE LASER", adresse: "Cité de la Photonique, 11 Av. de Canteranne, 33600 Pessac", lat: 44.7849, long: -0.6312, secteur: "Fournisseur Équipement laser", site: "https://amplitude-laser.com/fr/", logo: "" },
+            { nom: "Anett Aquitaine", adresse: "5 rue des bolets - Parc d'activité de la prade, 33650 Saint-Médard-d'Eyrans", lat: 44.6955, long: -0.5026, secteur: "Blanchisserie Industrielle", site: "https://www.anett.fr/", logo: "" },
+            { nom: "AQMO", adresse: "11 Rue Pierre et Marie Curie, 33290 BLANQUEFORT", lat: 44.9242, long: -0.6095, secteur: "Industrie, fabricant, outillage", site: "http://groupeandqo.fr/", logo: "" },
+            { nom: "AQUITAINE ELECTRIQUE", adresse: "7 cité Monier Route de Giscos, 33190 CAPTIEUX", lat: 44.29359008162562, long: -0.25440445377292537, secteur: "Installation électrique, usinage, montage, automatisme, électronique, conception et réalisation de lignes de sciage, maintenance industrielle", site: "https://aquitaine-electrique.com/", logo: "" },
+            { nom: "AQUITAINE SPECIALITES", adresse: "10 Rue des Bruyères, 33450 Saint Loubès", lat: 44.9199, long: -0.4478, secteur: "Agro Alimentaire", site: "https://www.aquitainespecialites.fr/", logo: "" },
+            { nom: "ARTOLIE MECA", adresse: "2 RTE Robert Algayon, 33640 AYGUEMORTE LES GRAVES", lat: 44.69893705451869, long: -0.477983119924598, secteur: "Réparation, maintenance et montage de matériels de travaux publics, agricoles et industriels, hydraulique, mécanique industrielle", site: "https://artoliemeca.com/", logo: "" },
+            { nom: "ASE SEREM", adresse: "Zone Industrielle Du Phare, 5 Rue Ferdinand de Lesseps, 33700 Mérignac", lat: 44.8485, long: -0.6737, secteur: "Maintenance, bobinage moteur", site: "https://www.ase-serem.fr/", logo: "" },
+            { nom: "AUTAJON", adresse: "14 Cr du Général de Gaulle, 33170 Gradignan", lat: 44.7885, long: -0.6039, secteur: "Imprimerie", site: "https://www.autajon.com/fr/specialites/etiquettes-vins-spiritueux/atlantique.html", logo: "" },
+            { nom: "BARDINET SAS", adresse: "DOMAINE DE FLEURENNE - BP 513, 33290 BLANQUEFORT", lat: 44.9259, long: -0.6172, secteur: "Embouteillage vins spiritueux", site: "https://bardinet.fr/en", logo: "" },
+            { nom: "BONNEFOND SARL", adresse: "18 Lotissement Bois du Luget, 33290 Le Pian Médoc", lat: 44.9357, long: -0.6987, secteur: "Outils, outillages, affûtage", site: "https://www.bonnefondoutilcoupant.fr/", logo: "" },
+            { nom: "BRUNAL INDUST. AQUITAINE", adresse: "RUE DU PROF. GEORGES JEANNENEY, 33000 BORDEAUX", lat: 44.8873005, long: -0.5571892337824, secteur: "Installation électrique, travaux d'installation électrique dans tous locaux, fermetures industrielles, équipements de quai, automatismes industriels, maintenance et dépannage", site: "https://www.brunal-indust.com/", logo: "" },
+            { nom: "BT2I Jv Mechanics", adresse: "23 Rue Saint-Exupéry, 33320 EYSINES", lat: 44.8621, long: -0.6609, secteur: "Industrie, fabricant aéronautique", site: "https://www.bt2igroup.com/", logo: "" },
+            { nom: "CACOLAC", adresse: "Rue Gustave Eiffel, 33850 Léognan", lat: 44.7406, long: -0.6119, secteur: "Boissons", site: "https://www.cacolac.fr/", logo: "" },
+            { nom: "Caisserie des grands vignobles", adresse: "145 Avenue Blaise Pascal, 33160 Saint Médard en Jalles", lat: 44.8984, long: -0.7821, secteur: "Industrie, bois, caisses de transport du vin en bois", site: "https://www.caisseriebordelaise.com/#production", logo: "" },
+            { nom: "CARTOLUX", adresse: "7,9 avenue du Pont Gris ZA COURNEAU II, 33610 Canéjan", lat: 44.7579, long: -0.6755, secteur: "Emballage, packaging", site: "https://www.cartolux.net/", logo: "" },
+            { nom: "CEMOI", adresse: "4 Rue des deux Esteys, 33110 Bègles", lat: 44.7905, long: -0.5628, secteur: "Agro Alimentaire", site: "https://www.cemoi.fr", logo: "" },
+            { nom: "CHANTIER NAVAL COUACH - CNC", adresse: "25 r Yser, 33470 GUJAN-MESTRAS", lat: 44.6333, long: -1.0667, secteur: "Construction de bateaux de plaisance, professionnels et militaires en composite, construction navale et fluviale, yachts de luxe, navires professionnels", site: "http://www.couach.com", logo: "" },
+            { nom: "CHEMVIRON", adresse: "736 Rue des Sables, 40160 Parentis-en-Born", lat: 44.34547506153105, long: -1.0665682936159715, secteur: "Charbon", site: "https://www.chemviron.eu/fr/", logo: "" },
+            { nom: "COLAS", adresse: "Av. Marcel Dassault BP 20049, 33700 Mérignac", lat: 44.8433, long: -0.7369, secteur: "Industrie, construction route, granulats", site: "https://www.colas.com/", logo: "" },
+            { nom: "CORDIER EXCEL, Café de Paris", adresse: "21 Rue du Port, 33240 Cubzac-les-Ponts", lat: 44.968, long: -0.4572, secteur: "Embouteillage, Viticulture", site: "https://www.cafe-de-paris.com/", logo: "" },
+            { nom: "CORDON ELECTRONICS", adresse: "10 chem Barateau, 33450 SAINT LOUBES", lat: 44.92318000922726, long: -0.459940, secteur: "Magasin de réparation électronique", site: "www.cordongroup.com", logo: "" },
+            { nom: "DARTESS", adresse: "53 Rue du Dehez, 33290 Blanquefort", lat: 44.9077, long: -0.6146, secteur: "Embouteillage, Viticulture", site: "http://www.dartess.fr/", logo: "" },
+            { nom: "DELIDESS", adresse: "2 rue Jean Francois la Perouse, 33290 BLANQUEFORT", lat: 44.9308, long: -0.6119, secteur: "Agro Alimentaire", site: "https://delidess.com", logo: "" },
+            { nom: "DEUERER PETCARE", adresse: "ZAC de La Boulbène, Rue Alfred Nobel, 47300 Villeneuve-sur-Lot", lat: 44.3933, long: 0.7485, secteur: "Agro Alimentaire (Animaux)", site: "http://www.deuerer-france.com/", logo: "" },
+            { nom: "DISCAC", adresse: "1 Imp. Roudet, 33450 Izon", lat: 44.9099, long: -0.3543, secteur: "Industrie, Fabricant (meubles)", site: "https://www.discac.fr/", logo: "" },
+            { nom: "DPA Docks Petrolier AMBES", adresse: "Av. des Guerlandes, 33530 Bassens", lat: 44.9229, long: -0.5316, secteur: "Industrie Pétrolière", site: "http://www.dpasa.fr/", logo: "" },
+            { nom: "EDYCEM BETON", adresse: "Allée St Joseph, 33140 Villenave-d'Ornon", lat: 44.7814, long: -0.5845, secteur: "Industrie, construction, béton", site: "https://www.edycem-bpe.fr/edycem-bpe/nos-centrales-a-beton/centrale-a-beton-et-chapes-fluides-bordeaux-sud-villenave-d-ornon/", logo: "" },
+            { nom: "EIFFAGE Energie System", adresse: "3 Av. Virecourt, 33370 Artigues-près-Bordeaux", lat: 44.8567, long: -0.4943, secteur: "Industrie, énergie", site: "https://www.eiffageenergiesystemes.com/carrieres/nos-offres", logo: "" },
+            { nom: "ELIS AQUITAINE", adresse: "8 Rue Franz Schrader, 33000 Bordeaux", lat: 44.8351, long: -0.6052, secteur: "Blanchisserie industrielle", site: "https://fr.elis.com/fr/services-circulaires#!", logo: "" },
+            { nom: "ELIS MIOS", adresse: "20 RUE DE GALEBEN, 33380 MIOS", lat: 44.6576, long: -0.834, secteur: "Fournisseur d'une large gamme de linge conçue pour les besoins de l’hôtellerie et la restauration.", site: "https://fr.elis.com/fr", logo: "" },
+            { nom: "Entrepôt Pétrolier de la Gironde", adresse: "Route du Burck, 33810 AMBES", lat: 45.0069, long: -0.5491, secteur: "Exploitant de pétrole et gaz", site: "www.stockistes-usi.fr", logo: "" },
+            { nom: "EPSILON COMPOSITE SA", adresse: "5 rte Hourtin, 33340 GAILLAN EN MEDOC", lat: 45.2936, long: -0.9515, secteur: "Conception et la fabrication de pièces en matériaux composites à base de fibre de carbone.", site: "www.epsilon-composite.com", logo: "" },
+            { nom: "ETEX", adresse: "2 Chem. de Bel-air, 33450 Saint-Loubès", lat: 44.9223, long: -0.451, secteur: "Industrie, produit plâtre et construction", site: "https://www.etexgroup.com/fr-fr/", logo: "" },
+            { nom: "EXXELIA", adresse: "Parc Industriel Bersol, Voie Romaine, 33600 Pessac", lat: 44.7818, long: -0.64, secteur: "Fournisseur composants électronique", site: "https://exxelia.com/fr/", logo: "" },
+            { nom: "FIVE SYLEPS", adresse: "1 All. Ulysse Gayon, 33650 Martillac", lat: 44.7076, long: -0.5871, secteur: "Industrie", site: "https://www.fivesgroup.com/", logo: "" },
+            { nom: "FRONERY", adresse: "4 Route de Bsn, 33870 Vayres", lat: 44.9069, long: -0.336, secteur: "Agro Alimentaire", site: "http://www.froneri.fr/", logo: "" },
+            { nom: "FRUIDOR", adresse: "Rue du Parc d'Aquitaine, 33240 Saint-André-de-Cubzac", lat: 45.0143, long: -0.435, secteur: "Agro Alimentaire", site: "", logo: "" },
+            { nom: "Gascogne Papier", adresse: "Avenue de Bel Air, 40201 Mimizan", lat: 44.2074, long: -1.2487, secteur: "Usine papier", site: "https://www.gascognepapier.com/fr/", logo: "" },
+            { nom: "Hydrogene de France HDF", adresse: "35 rue Jean Duvert,33290 BLANQUEFORT", lat: 44.91957400282118, long: -0.6200380455525374, secteur: "Centrale Electrique", site: "https://www.hdf-energy.com/fr/", logo: "" },
+            { nom: "PENA", adresse: "26 CHEMIN DE LA POUDRIERE, 33700 MERIGNAC", lat: 44.80961945945011, long: -0.7266010649673217, secteur: "Centre de recyclage", site: "https://www.pena.fr/", logo: "" },
+            { nom: "GMP Grands Moulins de Paris", adresse: "38 Quai de Brazza, 33015 BORDEAUX", lat: 44.8527, long: -0.5538, secteur: "Minoterie", site: "https://www.grandsmoulinsdeparis.com", logo: "" },
+            { nom: "IDEX ENERGIES", adresse: "5 r Jean Alfonsea, 33270 FLOIRAC", lat: 44.8375, long: -0.5221, secteur: "Fournisseur d’électricité", site: "www.idex.fr", logo: "" },
+            { nom: "Johannes Boubée", adresse: "1 Impasse des Palombes ZA du, Chem. du Bos Plan, 33750 Beychac-et-Caillau", lat: 44.8844, long: -0.3628, secteur: "Embouteillage, Viticulture", site: "http://www.maisonjohanesboubee.fr/", logo: "" },
+            { nom: "JUNGHEINRICH France SAS", adresse: "24 r Hermite, 33520 BRUGES", lat: 44.9018, long: -0.6071, secteur: "Solutions d’intralogistique", site: "www.jungheinrich.fr", logo: "" },
+            { nom: "KEOLIS TBM", adresse: "12 Boulevard Antoine Gautier CS91211, 33802 BORDEAUX Cedex", lat: 44.8514, long: -0.557, secteur: "Transports", site: "https://www.keolis.com", logo: "" },
+            { nom: "KRESSMANN", adresse: "35 RUE DE BORDEAUX, 33290 PAREMPUYRE", lat: 44.9425, long: -0.6062, secteur: "Élaboration de grands vins d’assemblage", site: "http://www.kressmann.com/", logo: "" },
+            { nom: "LA BLANCHISSERIE GIRONDINE", adresse: "7 Rue Georges Guynemer, 33290 Blanquefort", lat: 44.9234, long: -0.6216, secteur: "Blanchisserie industrielle", site: "https://blanchisserie-girondine.fr", logo: "" },
+            { nom: "LA COMPAGNIE DU BISCUIT - Biscuits Bouvard", adresse: "69 avenue jean jaures, 33600 PESSAC", lat: 44.8098, long: -0.6204, secteur: "Agro Alimentaire", site: "https://www.biscuits-bouvard.com", logo: "" },
+            { nom: "LA GIRONDINE DE CARBONISATION", adresse: "Mistre Est, 33680 LACANAU", lat: 44.9463, long: -1.0456, secteur: "Industrie, bois charbon", site: "https://soler-group.com", logo: "" },
+            { nom: "LA MONNAIE DE PARIS", adresse: "Voie Romaine, 33600 PESSAC", lat: 44.78099720688496, long: -0.6440883739451133, secteur: "Industrie, Frappe de monnaie", site: "https://www.monnaiedeparis.fr/fr", logo: "" },
+            { nom: "LAMECOL", adresse: "ZA du Courneau, 17 Rue du Pré Meunier, 33610 Canéjan", lat: 44.7593, long: -0.6694, secteur: "Charpentier", site: "https://groupedl.fr/nos-savoir-faire/construction-bois/", logo: "" },
+            { nom: "LATECOERE", adresse: "1076 Route du muret, 40410 Liposthey", lat: 44.3277802380628, long: -0.8731706570085503, secteur: "Aéronautique", site: "http://www.latecoere.aero/", logo: "" },
+            { nom: "Le Petit Basque", adresse: "Rue des Girolles, 33650 Saint-Médard-d'Eyrans", lat: 44.696, long: -0.5012, secteur: "Agro Alimentaire", site: "https://lepetitbasque.fr/fr/", logo: "" },
+            { nom: "LE RELAIS DE GIRONDE", adresse: "517 Bd Alfred Daney, 33300 Bordeaux", lat: 44.8754, long: -0.5544, secteur: "Tri, social, vêtements", site: "http://lerelais.org/", logo: "" },
+            { nom: "LECTRA", adresse: "23 Chemin de Maricot, 33610 CESTAS", lat: 44.7503, long: -0.6913, secteur: "Industrie, fabricants composants électriques", site: "https://www.lectra.com/", logo: "" },
+            { nom: "LEGUM LAND", adresse: "6 rue emile Crouzet, 40160 Ychoux", lat: 44.3243, long: -0.9369, secteur: "Agro Alimentaire", site: "https://www.primeale.fr/", logo: "" },
+            { nom: "Les vignerons de Tutiac", adresse: "491 rue Simone Veil, La Cafourche, 33860 Val-de-Livenne", lat: 45.2693, long: -0.5181, secteur: "Embouteillage, Viticulture", site: "http://www.tutiac.com/", logo: "" },
+            { nom: "LESIEUR", adresse: "15-25 Av. Bellerive des Moines, 33530 Bassens", lat: 44.9152, long: -0.5356, secteur: "Industrie, huile", site: "https://www.avril.com/groupe/filiales-et-marques/lesieur", logo: "" },
+            { nom: "LGCF Les Grands Chais de France", adresse: "1925 Les Coudannes S, 33720 LANDIRAS", lat: 44.5507, long: -0.421, secteur: "Embouteillage, Viticulture", site: "https://www.groupegcf.com", logo: "" },
+            { nom: "Lisi Aerospace", adresse: "94 Rue Robert Creuzet, 47200 Marmande", lat: 44.5107, long: 0.1682, secteur: "Industrie, fabricant aéronautique", site: "http://www.lisi-aerospace.com/", logo: "" },
+            { nom: "MADIC", adresse: "1155 Av. Jean-Baptiste Godin, 33240 Saint-André-de-Cubzac", lat: 45.015, long: -0.436, secteur: "Industrie, énergies", site: "https://groupe.madic.com/madicindustries/", logo: "" },
+            { nom: "Maison Jock", adresse: "190 Quai de Brazza, 33100 Bordeaux", lat: 44.86526165959816, long: -0.5385792763691939, secteur: "Agro Alimentaire", site: "https://www.maison-jock.fr/", logo: "" },
+            { nom: "MALTHA Glass Recycling France SAS", adresse: "87 rte Anglumeau, 33450 IZON", lat: 44.910035, long: -0.35114543126601705, secteur: "Entreprise de recyclage de verre creux et plat", site: "www.maltha-glassrecycling.com", logo: "" },
+            { nom: "Marie Brizzard Wine & Spirits", adresse: "1 Rue Banlin, 33310 Lormont", lat: 44.863, long: -0.5363, secteur: "Embouteillage vins spiritueux", site: "http://www.mbws.com/", logo: "" },
+            { nom: "MAUBRAC Emballage", adresse: "12 Av. de l'Escart, 33450 Saint-Loubès", lat: 44.918, long: -0.4539, secteur: "Industrie, packaging", site: "http://www.maubrac.fr/", logo: "" },
+            { nom: "MB Réseaux", adresse: "Parc D'Activités Vert Castel 3 r Vert Castel, 33700 MERIGNAC", lat: 44.8499, long: -0.6845, secteur: "Spécialiste en matériel de réseaux d'énergie", site: "www.mb-reseaux.com", logo: "" },
+            { nom: "MEDA MANUFACTURING SAS", adresse: "AVENUE PRESIDENT J.F. KENNEDY, 33700 MERIGNAC", lat:44.8345800504251, long: -0.6636845092143909, secteur: "Fabrication de préparations pharmaceutiques", site: "www.cooperconsumerhealth.eu", logo: "" },
+            { nom: "MONDELEZ LU", adresse: "Av. Salvador Allende, 33610 Cestas", lat: 44.77444418419503, long: -0.6922635088830791, secteur: "Agro Alimentaire", site: "http://www.mondelezinternational.fr/", logo: "" },
+            { nom: "NEXTEAM GROUP", adresse: "8 Avenue Jacqueline Auriol, 33700 MERIGNAC", lat: 44.8428, long: -0.6826, secteur: "Industrie, fabricant aéronautique", site: "https://www.nexteam-group.com/", logo: "" },
+            { nom: "OI Manufacturing", adresse: "33870 Vayres", lat: 44.9078, long: -0.3413, secteur: "Industrie, Verrerie", site: "https://www.o-i.com/", logo: "" },
+            { nom: "POLYNT PROCESS", adresse: "Parc d’Activité des Cantines, 303 allée des Cantines, 33127 Saint-Jean-d'Illac", lat: 44.7845, long: -0.7777, secteur: "Industrie, fabrication polymères, composites", site: "https://www.polyprocess.fr", logo: "" },
+            { nom: "PERNOD RICARD", adresse: "Av. de la Résistance,  33310 Lormont", lat: 44.88328911750805, long:  -0.5154965587261164, secteur: "Vins et spiritueux", site: "http://www.pernod-ricard.com/fr", logo: "" },
+            { nom: "PREFAL", adresse: "200 Chem. de Virsac, 33240 Saint-André-de-Cubzac", lat: 45.0148, long: -0.4393, secteur: "Industrie, Menuiserie", site: "http://www.prefal.fr/", logo: "" },
+            { nom: "SABENA TECHNICS", adresse: "19 Rue Marcel Issartier, 33700 Mérignac", lat: 44.8424, long: -0.7164, secteur: "Industrie aéronautique", site: "http://www.sabenatechnics.com/", logo: "" },
+            { nom: "SABOM", adresse: "71 Cr Louis Fargue, 33300 Bordeaux", lat: 44.8663, long: -0.5625, secteur: "Assainissement et eau", site: "http://leaubordeauxmetropole.fr/nos-services/la-gestion-de-leau-potable/le-perimetre", logo: "" },
+            { nom: "SAFT", adresse: "ZI, 16440 Nersac", lat: 45.631, long: 0.0653, secteur: "Fabricant de batteries", site: "https://www.saftbatteries.com/", logo: "" },
+            { nom: "SAGA VEGETAL", adresse: "Parc D'activités, Chemin de Jarry, 33610 CESTAS", lat: 44.7152, long: -0.7253, secteur: "Agro Alimentaire", site: "https://www.sagavegetal.fr", logo: "" },
+            { nom: "SAINT GOBAIN VITRAGE", adresse: "3 Rue Gay Lussac, 33700 Mérignac", lat: 44.8494, long: -0.6769, secteur: "Industrie, verrerie", site: "https://www.saint-gobain-glass.fr/fr", logo: "" },
+            { nom: "SAIPOL", adresse: "5 Av. Bellerive des Moines, 33530 Bassens", lat: 44.9154, long: -0.5398, secteur: "Industrie, huile", site: "https://www.saipol.com/", logo: "" },
+            { nom: "SAPE POLYTEK", adresse: "RTE de Saucats, 33610 CESTAS", lat: 44.7154405640214, long: -0.727690726225971, secteur: "Chaudronnerie plastique", site: "www.polytek.fr", logo: "" },
+            { nom: "SCA VLDC", adresse: "4 route Vignerons, 33790 LANDERROUAT", lat: 44.74126530222524, long: 0.15540767895827748, secteur: "Domaine viticole", site: "berticot.com", logo: "" },
+            { nom: "SCHADES", adresse: "12 Rue Toussaint Catros, 33185 Le Haillan", lat: 44.8593, long: -0.6949, secteur: "Industrie, papier", site: "https://schades.com/", logo: "" },
+            { nom: "SEB SOCIETE EUROPEENNE DES BEURRES", adresse: "7 Rue des Bruyères, 33450 Saint Loubès", lat: 44.9189, long: -0.4483, secteur: "Agro Alimentaire", site: "http://seb-distribution.com/", logo: "" },
+            { nom: "SECM", adresse: "13 Rue Thierry Sabine, 33700 Mérignac", lat: 44.8412, long: -0.7235, secteur: "Industrie, packaging, bois et caisse", site: "https://emballage-et-caisserie-bordeaux.fr/", logo: "" },
+            { nom: "SEGUIN MOREAU & COMPAGNIE", adresse: "125 quai des Chartrons, 33000 BORDEAUX", lat: 44.8566, long: -0.5632, secteur: "Construction de barriques et grands contenants pour vins et spiritueux", site: "www.seguin-moreau.fr", logo: "" },
+            { nom: "SEW USOCOME", adresse: "Parc d’Activités de Magellan, 62 avenue de Magellan, 33607 Pessac", lat: 44.7801, long: -0.6638, secteur: "Industrie, mécanique, ingénierie", site: "https://www.usocome.com/accueil.html", logo: "" },
+            { nom: "SICSOE", adresse: "38 Rte de Créon, 33360 Cénac", lat: 44.7698, long: -0.4459, secteur: "Embouteillage, Viticulture", site: "http://www.sicsoe.fr/", logo: "" },
+            { nom: "SIMOREP Cie / MICHELIN", adresse: "Rue Edouard Michelin, 33530 Bassens", lat: 44.9156, long: -0.5229, secteur: "Industrie Chimique", site: "https://recrutement.michelin.fr/", logo: "" },
+            { nom: "SIVU", adresse: "40 AV de la Gare, 33000 BORDEAUX", lat: 44.8411, long: -0.6285, secteur: "Gestion d'une unité centrale de production culinaire", site: "www.lacuisine-bordeauxmerignac.fr", logo: "" },
+            { nom: "SMURFITT KAPPA", adresse: "Allées des fougères, 33380 BIGANOS", lat: 44.6316, long: -0.9747, secteur: "Industrie, papier, packaging", site: "http://smurfitkappa.com", logo: "" },
+            { nom: "SOCHYDRO", adresse: "29 ZA La Rafette, rue Gutenberg, 33450 Saint Loubès", lat: 44.9241, long: -0.447, secteur: "Industrie, fabrication, hydraulique", site: "http://www.sochydro.com/", logo: "" },
+            { nom: "Régie de L'Eau Bordeaux Métropole", adresse: "88 Rue Paul-Louis Lande, 33000 BORDEAUX", lat: 44.8324, long: -0.5772, secteur: "Gestion de l'eau", site: "https://leaubordeauxmetropole.fr/", logo: "" },
+            { nom: "SOFAST Pharma", adresse: "ZI 54 r Jean Duvert, 33290 BLANQUEFORT", lat: 44.9208, long: -0.6179, secteur: "Industrie pharmaceutique", site: "https://sofast-pharma.com/", logo: "" },
+            { nom: "SOGEMEC", adresse: "18 r Landotte, 33450 IZON", lat: 44.9173, long: -0.3789, secteur: "Maintenance industrielle", site: "https://sogemec.fr/", logo: "" },
+            { nom: "SUD OUEST - SAPESO", adresse: "23 quai Queyries, 33000 BORDEAUX", lat: 44.853741326245085, long: -0.5525750407381201, secteur: "Édition de journaux", site: "https://www.sudouest.fr/", logo: "" },
+            { nom: "TEMMA SAS", adresse: "3 r Ariane, 33185 LE HAILLAN", lat: 44.8574, long: -0.693, secteur: "Industrie, embouteillage", site: "https://temma.fr/", logo: "" },
+            { nom: "TISSOT INDUSTRIE", adresse: "36 CRS Gén de Gaulle, 33720 PODENSAC", lat: 44.6469, long: -0.3591, secteur: "Industrie, chaudronnerie", site: "http://www.tissot.com/", logo: "" },
+            { nom: "UNIKALO", adresse: "Route de Saucats, 33610 CESTAS", lat: 44.7142, long: -0.7303, secteur: "Industrie, peinture", site: "http://unikalo.com/", logo: "" },
+            { nom: "Usine KP1", adresse: "1504 Chem. de Lartigue, 33750 Croignon", lat: 44.8318, long: -0.3563, secteur: "Industrie, BTP", site: "http://www.kp1.fr/", logo: "" },
+            { nom: "VALBOM", adresse: "Rue Louis Bleriot, 33130 Bègles", lat: 44.8019, long: -0.5303, secteur: "Gestion des déchets, recyclage", site: "https://www.bordeauxmetropolevalorisation.fr/", logo: "" },
+            { nom: "VEOLIA (SIAP SARPI)", adresse: "Bd de l'Industrie, 33530 Bassens", lat: 44.9057, long: -0.5293, secteur: "Gestion des déchets, recyclage", site: "https://www.sarpi.veolia.com/fr/siap-bassens", logo: "" },
+            { nom: "VINCI Construction", adresse: "52 Quai de Paludate, 33800 Bordeaux", lat: 44.8281, long: -0.5526, secteur: "Construction", site: "http://www.vinci.com/", logo: "" },
+            { nom: "Vermilion REP SAS", adresse: "10 Av. des Lacs, 33400 Talence", lat: 44.8106, long: -0.6239, secteur: "Production pétrolière", site: "https://www.vermilionenergy.com/fr", logo: "" },
+            { nom: "VITAGERMINE", adresse: "7 rue du pré meunier, 33140 Villenave-d'Ornon", lat: 44.7814, long: -0.5845, secteur: "Fabrication de produits chimiques", site: "https://www.vitagermine.com/fr", logo: "" }
+        ];
+
+        // Icône personnalisée pour les marqueurs
+        const customIcon = L.icon({
+            iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34]
+        });
+
+        // Création d'un groupe de marqueurs avec clustering
+        const markerClusterGroup = L.markerClusterGroup({
+            maxClusterRadius: 50,
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false
+        });
+
+        // Ajout des marqueurs au groupe
+        entreprises.forEach(entreprise => {
+            if (entreprise.lat && entreprise.long) {
+                const marker = L.marker([entreprise.lat, entreprise.long], { icon: customIcon })
+                    .bindPopup(`
+                        <div class="entreprise-info">
+                            <h3>${entreprise.nom}</h3>
+                            <p><strong>Adresse:</strong> ${entreprise.adresse}</p>
+                            <p><strong>Secteur:</strong> ${entreprise.secteur}</p>
+                            ${entreprise.site ? `<p><a href="${entreprise.site}" target="_blank">🌐 Site web</a></p>` : ''}
+                            ${entreprise.logo ? `<img src="logos/${entreprise.logo}" alt="Logo ${entreprise.nom}" style="width: 80px; margin-top: 8px; border-radius: 4px;">` : '<div class="logo-placeholder">Logo à ajouter</div>'}
+                        </div>
+                    `);
+                markerClusterGroup.addLayer(marker);
+            }
+        });
+
+        // Ajout du groupe de marqueurs à la carte
+        map.addLayer(markerClusterGroup);
+
+        // Filtrage par secteur
+        document.getElementById('secteur-filter').addEventListener('change', function() {
+            const selectedSecteur = this.value;
+            markerClusterGroup.clearLayers();
+
+            entreprises.forEach(entreprise => {
+                if (entreprise.lat && entreprise.long) {
+                    if (selectedSecteur === 'all' || entreprise.secteur.toLowerCase().includes(selectedSecteur.toLowerCase())) {
+                        const marker = L.marker([entreprise.lat, entreprise.long], { icon: customIcon })
+                            .bindPopup(`
+                                <div class="entreprise-info">
+                                    <h3>${entreprise.nom}</h3>
+                                    <p><strong>Adresse:</strong> ${entreprise.adresse}</p>
+                                    <p><strong>Secteur:</strong> ${entreprise.secteur}</p>
+                                    ${entreprise.site ? `<p><a href="${entreprise.site}" target="_blank">🌐 Site web</a></p>` : ''}
+                                    ${entreprise.logo ? `<img src="logos/${entreprise.logo}" alt="Logo ${entreprise.nom}" style="width: 80px; margin-top: 8px; border-radius: 4px;">` : '<div class="logo-placeholder">Logo à ajouter</div>'}
+                                </div>
+                            `);
+                        markerClusterGroup.addLayer(marker);
+                    }
+                }
+            });
+        });
+
+        // Centrer la carte sur les marqueurs visibles
+        function fitMapToMarkers() {
+            const bounds = L.latLngBounds([]);
+            entreprises.forEach(entreprise => {
+                if (entreprise.lat && entreprise.long) {
+                    bounds.extend([entreprise.lat, entreprise.long]);
+                }
+            });
+            if (bounds.isValid()) {
+                map.fitBounds(bounds, { padding: [50, 50] });
+            }
+        }
+
+        // Appel initial pour centrer la carte
+        fitMapToMarkers();
+    </script>
+</body>
+</html>
