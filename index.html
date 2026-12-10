@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Carte des opportunités de stage – BTS Maintenance</title>
+    <title>Carte des entreprises-Aide à la recherche de stages</title>
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <!-- Leaflet Marker Cluster CSS -->
@@ -28,8 +28,8 @@
 
         /* Style pour les logos */
         .logo {
-            height: 120px; /* Ajustez la hauteur selon vos besoins */
-            width: auto;
+            height: auto; /* Ajustez la hauteur selon vos besoins */
+            width: 180px;
         }
 
         /* Titre centré et aligné avec les logos */
@@ -155,14 +155,23 @@
 
         <!-- Titre centré -->
         <div class="title-container">
-            <h1 class="title">Carte des opportunités de stage – BTS Maintenance</h1>
+            <h1 class="title">Carte des entreprises-Aide à la recherche de stages</h1>
             <p class="subtitle">Nouvelle-Aquitaine</p>
         </div>
 
         <!-- Logo Lycée Gustave Eiffel (à droite) -->
         <img src="https://github.com/BFourreau/Trouve_ton_stage_en_BTS_Maintenace/blob/main/logo%20eiffel.PNG?raw=true" alt="Logo Lycée Gustave Eiffel" class="logo">
     </div>
-
+<!-- Section QR Code -->
+    <div class="qrcode-section">
+        <div class="qrcode-container">
+            <!-- Remplacez le lien par l'URL de votre carte -->
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://bfourreau.github.io/Trouve_ton_stage_en_BTS_Maintenance/" alt="QR Code" class="qrcode-img">
+            <div class="qrcode-text">
+                Scannez ce QR code avec votre smartphone pour accéder à la carte
+            </div>
+        </div>
+    </div>
     <!-- Conteneur pour les contrôles -->
     <div class="controls">
         <div class="filter-container">
